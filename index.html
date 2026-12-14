@@ -500,7 +500,8 @@ let TUNE={ebs:.7};try{Object.assign(TUNE,JSON.parse(localStorage.getItem('qsTune
 let STATS={};try{STATS=JSON.parse(localStorage.getItem('qsStats')||'{}')||{}}catch(e){}
 const stat=si=>STATS[si]||(STATS[si]={starts:0,clears:0,deaths:0,bossDeaths:0,bossTime:0,quiz:0,coins:0,eliteSpawn:0,eliteKill:0});
 const saveStats=()=>{try{localStorage.setItem('qsStats',JSON.stringify(STATS))}catch(e){}};
-let OPT={left:false,vib:true,sens:1,shapes:false,big:false,calm:false,noshake:false};try{Object.assign(OPT,JSON.parse(localStorage.getItem('qsOpt')||'{}'))}catch(e){}
+const MX=()=>OPT.openAll?9:Math.min(9,G.prog);
+let OPT={left:false,vib:true,sens:1,shapes:false,big:false,calm:false,noshake:false,openAll:false};try{Object.assign(OPT,JSON.parse(localStorage.getItem('qsOpt')||'{}'))}catch(e){}
 const saveOpt=()=>{try{localStorage.setItem('qsOpt',JSON.stringify(OPT))}catch(e){}document.body.classList.toggle('lefty',!!OPT.left);document.body.classList.toggle('big',!!OPT.big);document.body.classList.toggle('calm',!!OPT.calm)};
 let CQ={items:[],mix:false,text:''};try{const c=JSON.parse(localStorage.getItem('qsCustomQ')||'null');if(c&&Array.isArray(c.items))CQ=c}catch(e){}
 function QS(si){const c=CQ.items.filter(x=>x.s===si||x.s===-1).map(x=>x.q);if(!c.length)return STAGES[si].q;return CQ.mix?STAGES[si].q.concat(c):c}
@@ -627,8 +628,8 @@ const G={st:'title',ci:0,di:1,hp:5,...NEW(),kills:0,need:0,hint:0,combo:0,
  cont(){ensureAudio();const d=this.load();if(!d)return this.newGame();Object.assign(this,NEW(),d);this.up=Object.assign(NEW().up,d.up||{});this.hp=this.maxHp();show('title',false);this.openMap()},
  pick(i){Object.assign(this,NEW(),{ci:i});this.hp=this.maxHp();show('select',false);sfx('tap');
   this.dialog('fairy','책갈피',['안녕! 나는 꼬마 유령 책갈피야. 위험할 땐 [구르기], 게이지가 차면 [필살기]! 단계를 깰 때마다 강해질 수 있어.'],()=>this.openMap())},
- openUpg(why){this.st='upg';this.upWhy=why||'hub';this.upPrevW=null;this.setActs(false);if(this.sel==null||this.sel>this.prog||this.sel>9)this.sel=Math.min(9,this.prog);this.save();playSong('menu');show('map',false);renderUpg();show('upg');startPrev()},
- openMap(){this.st='map';show('upg',false);this.setActs(false);if(this.sel==null||this.sel>this.prog||this.sel>9)this.sel=Math.min(9,this.prog);this.save();playSong('menu');renderMap();show('map');setTimeout(()=>$('goBtn').focus(),50)},
+ openUpg(why){this.st='upg';this.upWhy=why||'hub';this.upPrevW=null;this.setActs(false);if(this.sel==null||this.sel>MX())this.sel=Math.min(9,this.prog);this.save();playSong('menu');show('map',false);renderUpg();show('upg');startPrev()},
+ openMap(){this.st='map';show('upg',false);this.setActs(false);if(this.sel==null||this.sel>MX())this.sel=Math.min(9,this.prog);this.save();playSong('menu');renderMap();show('map');setTimeout(()=>$('goBtn').focus(),50)},
  dialog(face,name,lines,cb,col){this.dq=lines.slice();this.dcb=cb;$('dName').textContent=name;paintTo($('dFace'),face,col||null,'#e9dcff');show('dialog');this.dNext(true)},
  dNext(first){if(!$('dialog').classList.contains('on'))return;const d=this.dl;if(!first&&d.n<d.full.length){d.n=d.full.length;$('dText').textContent=d.full;return}
   if(!this.dq.length){show('dialog',false);const c=this.dcb;this.dcb=null;c&&c();return}if(!first)sfx('tap');d.full=this.dq.shift();d.n=0;$('dText').textContent='';$('dHint').textContent=this.dq.length?'눌러서 계속 ▼':'눌러서 시작 ▶';$('dSkip').style.display=this.dq.length?'':'none'},
@@ -744,9 +745,9 @@ function stageThumb(cv,i){const x=cv.getContext('2d'),w=cv.width,h=cv.height,S=S
  putSprite(x,LOOK[i][0],LOOK[i][1],w*.7,h*.5,h*.66);putSprite(x,LOOK[i][0],LOOK[i][1],w*.4,h*.7,h*.3);putSprite(x,G.ch.sp,null,w*.14,h*.76,h*.34)}
 function renderMap(){const acc=G.total?Math.round(G.correct/G.total*100)+'%':'-',m=G.maxHp();
  $('mapStats').innerHTML=`<div class="me"><canvas id="mAv" width="20" height="22"></canvas><div><b>${esc(G.ch.name)}</b><small>${DIFF[G.di].name} · 조각 ${G.frag}/10 · 정답률 ${acc}</small></div></div><span class="glass pill" style="color:#d42f63">♥ ${G.hp}/${m}</span><span class="glass pill" style="color:#7a5600"><svg class="ic"><use href="#i-coin"/></svg> ${G.coins}</span>`;paintTo($('mAv'),G.ch.sp);
- const sel=Math.min(G.sel??G.prog,9,G.prog);G.sel=sel;
- $('floors').innerHTML=STAGES.map((s,i)=>{const lock=i>G.prog,b=G.best[i],st=b?starOf(b.rank):0;return`<button class="stg ${lock?'lock':''}" data-s="${i}" aria-pressed="${i===sel}" ${lock?'aria-disabled="true"':''} aria-label="${i+1}단계 ${esc(s.name)}${lock?' 잠김':' 별 '+st+'개'}"><canvas width="150" height="72"></canvas><span class="num">${i+1}단계</span>${i===G.prog&&!lock?'<span class="now">새 단계</span>':''}${lock?`<span class="lockI"><svg class="ic"><use href="#i-lock"/></svg></span>`:''}<h3>${esc(s.name)}</h3><p>${NAMES[i]}${b?` · 최고 ${b.score.toLocaleString()}점`:''}</p><div class="stars">${[0,1,2].map(k=>`<svg class="ic${k<st?' on':''}"><use href="#i-star"/></svg>`).join('')}</div></button>`}).join('');
- [...$('floors').children].forEach((b,i)=>{stageThumb(b.querySelector('canvas'),i);b.onclick=()=>{if(i>G.prog){sfx('no');b.animate&&b.animate([{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'none'}],{duration:220});return}sfx('tap');G.sel=i;renderMap()}});
+ const sel=Math.min(G.sel??G.prog,MX());G.sel=sel;
+ $('floors').innerHTML=STAGES.map((s,i)=>{const lock=i>MX(),b=G.best[i],st=b?starOf(b.rank):0;return`<button class="stg ${lock?'lock':''}" data-s="${i}" aria-pressed="${i===sel}" ${lock?'aria-disabled="true"':''} aria-label="${i+1}단계 ${esc(s.name)}${lock?' 잠김':' 별 '+st+'개'}"><canvas width="150" height="72"></canvas><span class="num">${i+1}단계</span>${i===G.prog&&!lock?'<span class="now">새 단계</span>':''}${lock?`<span class="lockI"><svg class="ic"><use href="#i-lock"/></svg></span>`:''}<h3>${esc(s.name)}</h3><p>${NAMES[i]}${b?` · 최고 ${b.score.toLocaleString()}점`:''}</p><div class="stars">${[0,1,2].map(k=>`<svg class="ic${k<st?' on':''}"><use href="#i-star"/></svg>`).join('')}</div></button>`}).join('');
+ [...$('floors').children].forEach((b,i)=>{stageThumb(b.querySelector('canvas'),i);b.onclick=()=>{if(i>MX()){sfx('no');b.animate&&b.animate([{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'none'}],{duration:220});msg('<div class="sheet-h">아직 잠겨 있어요</div><p style="margin:0 0 10px">앞 단계 보스를 물리치면 다음 단계가 열려요.<br>선생님은 <b>설정 → 모든 단계 열기</b>를 켜면 골라서 할 수 있어요.</p><div class="row"><button class="btn pri" id="mOk">알겠어요</button></div>');$('mOk').onclick=()=>show('msg',false);return}sfx('tap');G.sel=i;renderMap()}});
  const cur=$('floors').children[sel];if(cur&&G.tab==='map')requestAnimationFrame(()=>{const f=$('floors');f.scrollLeft=cur.offsetLeft-(f.clientWidth-cur.clientWidth)/2});
  const rep=sel<G.prog;$('goBtn').innerHTML=`<svg class="ic"><use href="#i-play"/></svg>${sel+1}단계 ${rep?'다시 하기':'출발!'}`;
  $('fragBox').innerHTML=`<b>기억의 책 · 지식 조각 ${G.frag}/10</b><div class="small">보스를 처음 물리칠 때마다 조각을 하나씩 모아요. 별은 다시 하기로 늘릴 수 있어요.</div><div class="fd">${Array.from({length:10},(_,i)=>`<i class="${i<G.frag?'on':''}"></i>`).join('')}</div>`;
@@ -764,7 +765,7 @@ function renderShop(){const m=G.maxHp(),c=G.coins;
  $('shop').querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{if(b.dataset.x==='heal'&&G.coins>=8&&G.hp<G.maxHp()){G.coins-=8;G.hp=G.maxHp()}else if(b.dataset.x==='hint'&&G.coins>=12&&G.bonusHint<3){G.coins-=12;G.bonusHint++}else if(b.dataset.x==='drone'&&G.coins>=30&&G.opts<2){G.coins-=30;G.opts++}else return;sfx('buy');G.save();renderMap()});
  $('shop').querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{const k=b.dataset.w;if(!G.owned[k]){if(G.coins<WPN[k].cost){sfx('no');return}G.coins-=WPN[k].cost;G.owned[k]=1;sfx('buy')}else sfx('tap');G.wpn=k;G.save();renderMap()})}
 $('tabMap').onclick=()=>{G.tab='map';sfx('tap');renderMap()};$('tabNote').onclick=()=>{G.tab='note';sfx('tap');renderMap()};$('mapSet').onclick=()=>openSettings('map');$('tabShop').onclick=()=>{sfx('tap');G.openUpg('hub')};
-$('goBtn').onclick=()=>{sfx('tap');G.tab='map';G.startStage(Math.min(G.sel??G.prog,G.prog,9))};
+$('goBtn').onclick=()=>{sfx('tap');G.tab='map';G.startStage(Math.min(G.sel??G.prog,MX()))};
 $('mapHome').onclick=()=>G.home();
 
 // ===================== 강화 화면 =====================
@@ -780,7 +781,7 @@ function power(){const w=upPv||G.wpn,pw=G.pow,iv=G.ch.rate*(1-.12*G.up.rate)*(w=
  return Math.round(G.dmg()*per*n/iv*12+G.maxHp()*40+G.up.mag*35+G.up.dash*45+G.opts*120)}
 function animPow(){const to=power(),from=pwShow==null?to:pwShow,d=to-from,el=$('upPwD');pwShow=to;if(d>0){el.textContent='▲ +'+d;el.classList.add('on');clearTimeout(animPow.t);animPow.t=setTimeout(()=>el.classList.remove('on'),1600)}
  const t0=performance.now();(function f(n){const k=Math.min(1,(n-t0)/600),v=Math.round(from+d*(1-Math.pow(1-k,3)));const e=$('upPw');if(e)e.textContent=v.toLocaleString();if(k<1)requestAnimationFrame(f)})(t0)}
-function renderUpg(){const c=G.coins,next=Math.min(G.sel??G.prog,G.prog,9),why=G.upWhy;
+function renderUpg(){const c=G.coins,next=Math.min(G.sel??G.prog,MX()),why=G.upWhy;
  $('upEb').textContent=why==='clear'?`${G.si+1}단계 클리어`:why==='fail'?'다시 도전 준비':'정비 중';
  if(coinShow==null)coinShow=c;$('upCoin').innerHTML=`<svg class="ic"><use href="#i-coin"/></svg><span id="upCoinN">${coinShow}</span>`;animCoin();animPow();
  let h='<h3>능력 강화</h3>'+UPG.map(u=>{const lv=G.up[u.k],mx=lv>=u.max,cost=mx?0:u.cost[lv],[a,b]=upFx(u.k,lv),ic=UPI[u.k];
@@ -795,7 +796,7 @@ function renderUpg(){const c=G.coins,next=Math.min(G.sel??G.prog,G.prog,9),why=G
  $('upList').querySelectorAll('[data-w]').forEach(b=>b.onclick=()=>{const k=b.dataset.w;if(G.owned[k]){G.wpn=k;upPv=null;sfx('tap');G.save();upLevel('wpn',(k==='basic'?G.ch.gun:WPN[k].name)+' 장착',0)}else if(upPv===k){if(G.coins<WPN[k].cost){sfx('no');G.say&&0;return}G.coins-=WPN[k].cost;G.owned[k]=1;G.wpn=k;upPv=null;sfx('buy');sfx('lvup');G.save();upLevel('wpn',WPN[k].name+' 획득!',0)}else{upPv=k;sfx('tap')}renderUpg()});
  $('upList').querySelectorAll('[data-x]').forEach(b=>b.onclick=()=>{const x=b.dataset.x;if(x==='heal'&&G.coins>=8&&G.hp<G.maxHp()){G.coins-=8;G.hp=G.maxHp();upLevel('hp','체력 가득!',0)}else if(x==='hint'&&G.coins>=12&&G.bonusHint<3){G.coins-=12;G.bonusHint++;upLevel('hint','힌트 +1',0)}else if(x==='drone'&&G.coins>=30&&G.opts<2){G.coins-=30;G.opts++;upLevel('drone','도우미 합류!',0)}else return;sfx('buy');G.save();renderUpg()})}
 function animCoin(){const el=$('upCoinN');if(!el)return;const to=G.coins,from=coinShow;if(from===to){el.textContent=to;return}const t0=performance.now();(function f(n){const k=Math.min(1,(n-t0)/400);coinShow=Math.round(from+(to-from)*k);const e=$('upCoinN');if(e)e.textContent=coinShow;if(k<1)requestAnimationFrame(f)})(t0)}
-$('upGo').onclick=()=>{sfx('tap');show('upg',false);upPv=null;pwShow=null;G.tab='map';G.startStage(Math.min(G.sel??G.prog,G.prog,9))};
+$('upGo').onclick=()=>{sfx('tap');show('upg',false);upPv=null;pwShow=null;G.tab='map';G.startStage(Math.min(G.sel??G.prog,MX()))};
 $('upHub').onclick=()=>{sfx('tap');upPv=null;pwShow=null;G.tab='map';G.openMap()};
 // --- 미리보기: 지금 능력 그대로 쏘는 모습 ---
 let PV=null;
@@ -872,7 +873,7 @@ $('edClose').onclick=()=>{show('editor',false);renderTitle();show('title')};
 let setFrom='title';
 function openSettings(from){setFrom=from;['title','map','msg'].forEach(i=>show(i,false));renderSettings();show('settings')}
 function renderSettings(){const T=(k,name,desc)=>`<div class="srow"><div>${name}<small>${desc}</small></div><button class="tog" data-k="${k}" aria-pressed="${!!OPT[k]}">${OPT[k]?'켬':'끔'}</button></div>`;
- $('setList').innerHTML='<div class="sgrp">화면·조작</div>'+T('big','글자 크게','메뉴와 퀴즈 글자를 크게')+T('left','왼손 모드','구르기·필살기 버튼을 왼쪽으로')+T('calm','효과 줄이기','반짝임·움직임 효과를 줄여요')+T('noshake','화면 흔들림 끄기','맞았을 때 화면이 흔들리지 않아요')+T('shapes','총알 모양 구분','색이 헷갈릴 때 총알마다 무늬 표시')+T('vib','진동','맞거나 필살기 쓸 때 진동 (지원 기기)')+
+ $('setList').innerHTML='<div class="sgrp">화면·조작</div>'+T('big','글자 크게','메뉴와 퀴즈 글자를 크게')+T('left','왼손 모드','구르기·필살기 버튼을 왼쪽으로')+T('calm','효과 줄이기','반짝임·움직임 효과를 줄여요')+T('noshake','화면 흔들림 끄기','맞았을 때 화면이 흔들리지 않아요')+T('shapes','총알 모양 구분','색이 헷갈릴 때 총알마다 무늬 표시')+T('vib','진동','맞거나 필살기 쓸 때 진동 (지원 기기)')+'<div class="sgrp">선생님</div>'+T('openAll','모든 단계 열기','잠긴 단계도 골라서 할 수 있어요')+
   `<div class="srow"><div>조작 감도<small>끌 때 캐릭터가 움직이는 정도</small></div><div class="seg" style="margin:0">${[['느림',1],['보통',1.3],['빠름',1.7]].map(([n,v])=>`<button data-sens="${v}" aria-pressed="${OPT.sens===v}">${n}</button>`).join('')}</div></div>`+
   `<div class="sgrp">소리</div><div class="srow"><div>배경음악</div><button class="tog" data-a="music" aria-pressed="${SET.music}">${SET.music?'켬':'끔'}</button></div><div class="srow"><div>효과음</div><button class="tog" data-a="sfx" aria-pressed="${SET.sfx}">${SET.sfx?'켬':'끔'}</button></div><div class="sgrp">도움말</div><div class="srow"><div>처음 안내 다시 보기<small>게임 방법 카드 3장</small></div><button class="btn sm ghost" id="setOnb">보기</button></div>`;$('setOnb').onclick=()=>{show('settings',false);showOnb(()=>show('settings'))};
  $('setList').querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{OPT[b.dataset.k]=!OPT[b.dataset.k];saveOpt();sfx('tap');renderSettings()});
